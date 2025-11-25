@@ -3,14 +3,13 @@ title: "3. Estimar un modelo"
 author: ""
 institute: "Universidad de Miami"
 format: 
-  revealjs:
-    scrollable: true
-    slide-number: true
-    logo: "um_logo.png"
-    footer: "Machine Learning"
+  html:
+    toc: true
+    toc-depth: 3
+    number-sections: false
+    code-fold: true
     echo: true
     eval: false
-    chalkboard: true
 editor_options: 
   chunk_output_type: console
 ---
@@ -33,22 +32,18 @@ editor_options:
 
 ## Estimar un modelo
 
-::: {.r-fit-text}
-
-Hay muchas formas de estimar modelos en R
+Hay muchas formas de estimar modelos en R:
 
 - `lm(formula, data, ...)`
-- `stan_glm(formula, data, family= "gaussian",...)`
-- `glmnet(x=matrix, y=vector, family="gaussian",...)`
+- `stan_glm(formula, data, family = "gaussian", ...)`
+- `glmnet(x = matrix, y = vector, family = "gaussian", ...)`
 
 ::: {.callout-tip}
 `lm()`: Ajusta un modelo de regresión lineal a los datos.
 
 `stan_glm()`: Ajusta un modelo de regresión utilizando el paquete Stan.
 
-`glmnet()`: Ajusta un modelo de regresión utilizando la regularización  Lasso o Ridge.
-
-:::
+`glmnet()`: Ajusta un modelo de regresión con regularización Lasso o Ridge.
 
 :::
 
@@ -194,7 +189,7 @@ Necesitamos:
 
 Los datos de prueba se utilizan una sola vez, si se utilizan más de una vez, se convierten en parte del proceso de entrenamiento.
 
-::: {.callout-warnings}
+::: {.callout-warning}
 
 La división de los datos se hace al nivel de unidad independiente de observación.
 

@@ -3,23 +3,19 @@ title: "1 - Introducción a Machine Learning in `tidymodels`"
 author: ""
 institute: "Universidad de Miami"
 format: 
-  revealjs:
-    scrollable: true
-    slide-number: true
-    width: 1600
-    height: 900
-    logo: "../img/um_logo.png"
-    footer: "Machine Learning"
+  html:
+    toc: true
+    toc-depth: 3
+    number-sections: false
     code-fold: true
     echo: true
-    chalkboard: true
 editor_options: 
   chunk_output_type: console
 ---
 
 ## Temas
 ::: {.incremental}
-::: columns
+:::: columns
 ::: {.column width="50%"}
 
 1.  Tipos de modelos
@@ -35,17 +31,17 @@ editor_options:
 3.   Equilibrio entre la varianza y el sesgo
 4.   Validación Cruzada
 
-:::
+::::
 ::: {.column width="50%"}
 
-5.   Evaluación de los Modelos
+5.   Evaluación de modelos
     -   Separación entrenamiento y prueba
     -   Remuestreo
-        -   Leave One Out
+        -   Leave-One-Out (LOOCV)
         -   K-Fold
-        -   Boostraping
+        -   Bootstrapping
         
-:::
+::::
 :::
 :::
 
@@ -65,8 +61,8 @@ editor_options:
 -   Estimar la probabilidad de que ocurra un evento
 -   Producir una estimación de un parámetro poblacional
 -   Probar una hipótesis
--   Idea predeterminada y se prueba
--   Valor p, intervalo de confianza
+-   Partir de una idea predeterminada y ponerla a prueba
+-   Valor p e intervalos de confianza
 
 ### Predictivo
 
@@ -77,17 +73,17 @@ editor_options:
 
 :::
 
-## Machine Learning
+## Modelos comunes de machine learning
 
 Muchos modelos de machine learning son muy buenos para la predicción, por ejemplo: 
 
-- k-nearest neighbors
+- `k`-nearest neighbors (k-NN)
 - Árboles de decisión 
 - Random Forests
 - Support Vector Machines
 
 
-## Machine Learning
+## Tipos de aprendizaje en machine learning
 
 ::: panel-tabset
 
@@ -115,12 +111,12 @@ Hay una variable de resultado
 
 :::
 
-## Cuál es el proceso del análisis de datos
+## ¿Cuál es el proceso de análisis de datos?
 
 ::: {.incremental}
--   ¿La creación del modelo es el primer paso?
--   ¿Limpiar los datos?
--   ¿Explorar los datos?
+-   ¿Es la creación del modelo el primer paso?
+-   ¿Conviene limpiar los datos antes de modelar?
+-   ¿Qué tan profundo se deben explorar los datos?
 -   ¿Cómo se van a evaluar los modelos?
 :::
 
@@ -130,19 +126,19 @@ Hay una variable de resultado
 
 ## Proceso de análisis de datos
 
-::: columns
-::: {.column width="30%"}
+:::: columns
+:::: {.column width="30%"}
 
 -   Explorar los datos (EDA)
--   "Ingeniería de variables"- crear nuevas variables
--   Ajustar-sintonizar los modelos
+-   Ingeniería de variables: crear nuevas variables
+-   Ajustar y sintonizar los modelos
 -   Evaluar los modelos
-:::
+::::
 
-:::{.column width="70%}
+:::: {.column width="70%"}
 ![](img/modeling-process.svg)
-:::
-:::
+::::
+::::
 
 
 ## Dos ideas importantes
@@ -152,7 +148,7 @@ Hay una variable de resultado
 2. Balancear el sesgo y la varianza.
 :::
 
-# Modelar datos en R
+## Modelar datos en R
 ::: columns
 ::: {.column width="70%"}
 -   Usar base R
@@ -182,18 +178,18 @@ Hay una variable de resultado
 `stringr` - para la manipulación de cadenas de texto 
 
 `forcats `- para la manipulación de factores
-:::
+::::
 
-:::{.column width="30%"}
+:::: {.column width="30%"}
 ![](img/packages.png)
-:::
-:::
-## Tidyverse
+::::
+::::
+## Estilo tidyverse
 
 -   Estilo
-    -   Pipe
-    -   nombre_de_los_objetos
-    -   uso de las comillas
+    -   Uso del pipe
+    -   nombres_de_los_objetos consistentes
+    -   uso coherente de las comillas
     -   retorna un objeto de la misma clase
-    -   programación funcional
+    -   promueve la programación funcional
 

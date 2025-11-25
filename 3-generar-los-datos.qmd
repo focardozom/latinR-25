@@ -3,16 +3,13 @@ title: "3. Generar los datos"
 author: ""
 institute: "Universidad de Miami"
 format: 
-  revealjs:
-    scrollable: true
-    slide-number: true
-    width: 1600
-    height: 900
-    logo: "um_logo.png"
-    footer: "Machine Learning"
+  html:
+    toc: true
+    toc-depth: 3
+    number-sections: false
+    code-fold: true
     echo: true
     eval: false
-    chalkboard: true
 editor_options: 
   chunk_output_type: console
 ---
@@ -20,11 +17,15 @@ editor_options:
 
 ## Agenda
 
-### Parte I
+Esta sesión cubre el flujo completo de preparación de datos antes del modelado:
 
 - Generar los datos
 - Explorar los datos
 - Preprocesar los datos
+
+## Simular datos lineales
+
+Partimos de un escenario controlado donde conocemos los coeficientes verdaderos. Esto facilita contrastar los modelos y evaluar la calidad de las estimaciones.
 
 ```{r}
 library(tidyverse)
@@ -39,12 +40,22 @@ colnames(df_linear) <- c("Y", "X1", "X2", "X3", "X4", "X5")
 #arrow::write_parquet(df_linear, "data/df_linear.parquet")
 ```
 
-# Simular datos con interacción
+## Simular datos con interacción
+
+El siguiente escenario incorpora términos de interacción y efectos no lineales suaves para mostrar cómo se complejiza la relación entre predictores y respuesta.
 
 ```{r}
 
 # Add interaction terms
-X_interaction <- cbind(X[, 1], X[, 2], X[, 3], X[, 4], X[, 5], X[, 1] * X[, 1], X[, 3] * X[, 3])
+X_interaction <- cbind(
+    X[, 1],
+    X[, 2],
+    X[, 3],
+    X[, 4],
+    X[, 5],
+    X[, 1] * X[, 1],
+    X[, 3] * X[, 3]
+)
 
 beta_interaction <- c(.3, -.2, .4, -.1, .2, .6, .8)
 
@@ -59,7 +70,9 @@ colnames(df_interaction) <- c("Y", "X1", "X2", "X3", "X4", "X5")
 #arrow::write_parquet(df_interaction, "slides/data/df_interaction.parquet")
 ```
 
-# Simular datos aleatorios
+## Simular datos aleatorios
+
+También resulta útil comparar contra un conjunto sin relación entre `X` y `Y`, ideal para diagnosticar sobreajuste o validar supuestos nulos.
 ```{r}
 y_random <- rnorm(n)
 # Combine into a tibble
@@ -70,9 +83,9 @@ colnames(df_random) <- c("Y", "X1", "X2", "X3", "X4", "X5")
 
 ```
 
-# Simular datos con muchos predictores (caso Lasso)
+## Conjunto con muchos predictores (caso Lasso)
 
-La siguiente base contiene decenas de predictores Gaussianos estandarizados donde solo un subconjunto pequeño tiene efecto real sobre `Y`. Es ideal para mostrar por qué la regresión Lasso (`glmnet`, `penalty`, `mixture`) ayuda a seleccionar variables relevantes y a reducir la varianza del modelo.
+La siguiente base contiene decenas de predictores gaussianos estandarizados donde solo un subconjunto pequeño tiene efecto real sobre `Y`. Es ideal para mostrar por qué la regresión Lasso (`glmnet`, `penalty`, `mixture`) ayuda a seleccionar variables relevantes y a reducir la varianza del modelo.
 
 ```{r}
 set.seed(9001)
