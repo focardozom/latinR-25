@@ -1,0 +1,365 @@
+---
+title: "3. Estimar un modelo"
+author: ""
+institute: "Universidad de Miami"
+format: 
+  revealjs:
+    scrollable: true
+    slide-number: true
+    logo: "um_logo.png"
+    footer: "Machine Learning"
+    echo: true
+    eval: false
+    chalkboard: true
+editor_options: 
+  chunk_output_type: console
+---
+
+## Agenda
+
+### Parte I
+
+- Especificar un modelo
+- Estimar un modelo
+- Ver los resultados del modelo
+
+### Parte II
+
+- Dividir los datos
+- Especificar un modelo
+- Estimar un modelo
+- Evaluar el modelo
+- Estimar un modelo mejor
+
+## Estimar un modelo
+
+::: {.r-fit-text}
+
+Hay muchas formas de estimar modelos en R
+
+- `lm(formula, data, ...)`
+- `stan_glm(formula, data, family= "gaussian",...)`
+- `glmnet(x=matrix, y=vector, family="gaussian",...)`
+
+::: {.callout-tip}
+`lm()`: Ajusta un modelo de regresión lineal a los datos.
+
+`stan_glm()`: Ajusta un modelo de regresión utilizando el paquete Stan.
+
+`glmnet()`: Ajusta un modelo de regresión utilizando la regularización  Lasso o Ridge.
+
+:::
+
+:::
+
+## Especificar el modelo en `tidymodels`
+
+`Tidymodels` ofrece una sintaxis general para estimar los modelos
+
+https://www.tidymodels.org/
+
+- Especificar el tipo de modelo
+  - linear_reg(), logistic_reg(), decition_tree()
+- Especificar el tipo de outcome
+    - Regresión para outcomes continuos
+    - Clasificación: multinomial, ordinal, binaria
+
+<br/>
+
+```{r}
+df_linear <- arrow::read_parquet("data/df_linear.parquet")
+df_interaction <- arrow::read_parquet("data/df_interaction.parquet")
+```
+
+```{r modelos-tidymodels}
+
+library(tidymodels)
+
+tidymodels_prefer()
+
+linear_reg() |> 
+  set_engine("lm") 
+
+linear_reg() |> 
+    set_engine("glmnet") 
+    
+linear_reg() |>
+    set_engine("stan") 
+```
+
+## Especificar el modelo en `tidymodels`
+
+::: {.callout-tip}
+
+`library()`: Carga el paquete tidymodels en R.
+
+`tidymodels_prefer()`: Establece el paquete tidymodels como el preferido para las funciones de modelado en R.
+
+`linear_reg()`: Crea una especificación de modelo de regresión lineal en el marco de trabajo tidymodels.
+
+`set_engine()`: Establece el motor de cálculo para un objeto de especificación de modelo. Se establece en "lm" para la primera llamada a linear_reg(), "glmnet" para la segunda llamada y "stan" para la tercera.
+
+:::
+
+## Estimar un modelo
+
+Estimar un modelo de regresión logistica para evaluar la asociación entre el consumo de alcohol y los factores de riesgo
+
+```{r}
+library(gtsummary)
+
+df_linear |>
+    tbl_summary()
+```
+
+
+## Explorar los datos visualmente
+
+```{r}
+library(corrr)
+
+df_linear |> 
+  correlate()  |> 
+  fashion()
+```
+
+## 1. Especificar el modelo
+
+```{r}
+
+lm_model <-
+    linear_reg() %>% 
+    set_engine("lm") |>
+    set_mode("regression")
+```
+
+<br/>
+
+Especificar un modelo de regresión lineal. Se establece el "paquete", en este caso "lm" y opciones del paquete (la distribución de la variable de respuesta). Además, se establece el modo de modelado en "regression" para indicar que es una variable continua. El resultado se almacena en el objeto *lm_model*.
+
+## 2. Estimar el modelo
+
+```{r}
+lm_results <- lm_model |>
+    fit(Y ~ ., data = df_linear)
+
+```
+<br/>
+
+Aquí se ajusta-estima el modelo utilizando la función `fit()`. Se especifica la variable de respuesta (Y) y los predictores (.) y se utiliza el objeto *df_linear* como base de datos.
+
+## 3. Ver los resultados del modelo
+
+```{r }
+lm_results |> tidy() 
+
+lm_results |> glance()
+```
+
+<br/>
+
+`tidy():` Esta función se utiliza para convertir los resultados de un modelo en un marco de datos "ordenado" que muestra los coeficientes del modelo, los errores estándar, los valores t y los valores p para cada variable independiente.
+
+`glance():` Esta función se utiliza para resumir los resultados de un modelo como estadísticas globales del modelo, por ejemplo, R-cuadrado ajustado, el AIC y el BIC.
+
+<br/>
+
+# Reto de código # 2
+
+1. Estimen este modelo utilizando la base de datos `df_interaction`.
+2. Compare los valores de los coeficientes entre ambos modelos. 
+
+## Para qué necesitamos los datos?
+
+Necesitamos:
+
+    - Estimar parámetros del modelo
+    - Seleccionar modelos
+    - Sintonizar los modelos (tunning)
+    - Evaluar los modelos
+
+¿Cómo gastarnos los datos de una forma que sea eficiente para todos estos pasos? (validación empírica)
+
+# Primera idea: dividir los datos en dos.
+
+## Dividir los datos
+
+- Dividir los datos en dos conjuntos
+    - Entrenamiento
+        - La mayoría de los datos (70% o 80%)
+        - Aquí se ajusta el modelo
+    - Prueba
+        - Un pequeño conjunto de datos
+        - Aquí se evaluará el modelo final
+
+Los datos de prueba se utilizan una sola vez, si se utilizan más de una vez, se convierten en parte del proceso de entrenamiento.
+
+::: {.callout-warnings}
+
+La división de los datos se hace al nivel de unidad independiente de observación.
+
+:::
+
+# Contaminación del los datos de prueba (information leakage)
+
+## Dividir los datos
+
+Crear dos bases: 80% y 20%
+
+```{r dividir-datos2}
+set.seed(01122025)
+
+datos_divididos <- initial_split(df_linear, prop = 0.8, strata = "Y")
+
+datos_entrenamiento <- training(datos_divididos)
+datos_prueba <- testing(datos_divididos)
+```
+
+- La opción *strata* es para que los datos de entrenamiento y prueba tengan la misma distribución de la variable **Y**
+
+A veces la selección aleatoria de la muestra es problemática, por ejemplo cuando hay una componente de tiempo en los datos. En este caso, se puede usar la función `initial_time_split()`.
+
+## Dividir los datos
+
+`set.seed()`: se utiliza para establecer una semilla para la generación de números aleatorios en R. En este caso, se utiliza para establecer la semilla en 01122025, lo que garantiza que los resultados sean reproducibles. Esto es especialmente importante cuando se trabaja con modelos de aprendizaje automático, ya que los resultados pueden variar según la semilla utilizada para la generación de números aleatorios.
+
+# Dividir los datos 
+
+```{r modelo-regresion-logistica-descp1}
+datos_entrenamiento |>
+    tbl_summary()
+```
+
+## 1. Especificar el modelo 
+
+```{r modelo-regresion-logistica}
+
+lm_model <-
+  linear_reg() %>%
+  set_engine("lm") |>
+  set_mode("regression")
+
+```
+
+## 2. Estimar el modelo 
+
+```{r}
+
+lm_results <- lm_model |>
+    fit(Y ~ ., data = datos_entrenamiento)
+
+```
+
+## 3. Ver los resultados del modelo
+
+```{r}
+lm_results |> tidy()
+
+lm_results |> glance()
+```
+
+## 4. Evaluar el modelo
+
+```{r}
+
+predecir_estos_valores <- datos_entrenamiento %>% 
+    select(-Y) %>% 
+    slice_sample(n = 10)
+
+predict(lm_results, predecir_estos_valores)
+
+```
+
+```{r modelo-regresion-logistica5}
+
+entrenamiento <- datos_entrenamiento %>% 
+    select(-Y)
+
+prediccion <- predict(lm_results, entrenamiento)
+
+resultados_prueba <- cbind(prediccion, datos_entrenamiento) 
+
+```
+
+# Métricas
+
+Para modelos de regresión en tidymodels se puede optimizar con:
+
+- `rmse()`: raíz del error cuadrático medio, estándar cuando queremos minimizar desviaciones.
+- `rsq()`: coeficiente de determinación, útil cuando buscamos maximizar varianza explicada.
+- `mae()`: error absoluto medio, menos sensible a valores extremos.
+- `mape()` y `smape()`: porcentajes absolutos, prácticos cuando la escala importa.
+- `ccc()` (concordance correlation coefficient) y `huber_loss()` para contextos robustos.
+- Con `metric_set(rmse, rsq, mae, mape)` puedes evaluar varias métricas y elegir cuál usar en `select_best()`.
+
+# Métricas
+
+**Precision (Precisión):** Es la proporción de verdaderos positivos (TP) que son identificados correctamente por el modelo en relación con el total de verdaderos positivos y falsos positivos (FP). La precisión mide la capacidad del modelo para no identificar falsamente un caso como positivo.
+
+**Recall (Recuperación):** Es la proporción de verdaderos positivos (TP) que son identificados correctamente por el modelo en relación con el total de verdaderos positivos y falsos negativos (FN). El recall mide la capacidad del modelo para identificar todos los casos positivos.
+
+**F-measure (Puntuación F):** Es una métrica que combina la precisión y el recall en una sola puntuación. El valor de la F-measure oscila entre 0 y 1, siendo 1 el valor óptimo.
+
+# Métricas
+
+**Kappa (Coeficiente Kappa):** Es una medida de concordancia que compara la cantidad de acuerdos observados entre el modelo y las observaciones reales con la cantidad de acuerdos que se esperarían por casualidad. Un valor de kappa cercano a 1 indica una concordancia casi perfecta entre el modelo y las observaciones reales.
+
+**Matthews Correlation Coefficient (Coeficiente de Correlación de Matthews):** Es una medida que se utiliza para evaluar la calidad de la clasificación binaria. El coeficiente de correlación de Matthews oscila entre -1 y 1, siendo 1 el valor óptimo. Un valor cercano a 1 indica una clasificación perfecta, mientras que un valor cercano a -1 indica una clasificación completamente incorrecta.
+
+![](img/metrics.jpeg)
+
+## Calcular las métricas
+
+```{r modelo-regresion-logistica5-metricas}
+
+rmse(resultados_prueba, truth = Y,
+     estimate = .pred)
+
+rsq(resultados_prueba, truth = Y,
+    estimate = .pred)
+
+mae(resultados_prueba, truth = Y,
+    estimate = .pred)
+```
+
+
+## Calcular las métricas
+
+```{r}
+custom_metrics <- metric_set(rmse, rsq, mae)
+
+custom_metrics(resultados_prueba,
+  truth = Y,
+  estimate = .pred
+)
+
+lm_metrics <- custom_metrics(resultados_prueba,
+  truth = Y,
+  estimate = .pred
+) |>
+  mutate(model = "lm")
+```
+
+## Tabla de Métricas 
+
+```{r tablas-1}
+library(gt)
+
+custom_metrics(resultados_prueba,
+  truth = Y,
+  estimate = .pred
+) |> gt()
+
+```
+
+
+# Reto de código # 3
+
+1. Estimen este modelo utilizando la base de datos `df_interaction`.
+2. Estimen este modelo utilizando la base de datos `df_random`.
+3. Compare los valores de las métricas entre ambos modelos. 
+
+
+# ¿Podemos encontrar un modelo que sea mejor que el anterior?
+
+

@@ -1,0 +1,199 @@
+---
+title: "1 - Introducción a Machine Learning in `tidymodels`"
+author: ""
+institute: "Universidad de Miami"
+format: 
+  revealjs:
+    scrollable: true
+    slide-number: true
+    width: 1600
+    height: 900
+    logo: "../img/um_logo.png"
+    footer: "Machine Learning"
+    code-fold: true
+    echo: true
+    chalkboard: true
+editor_options: 
+  chunk_output_type: console
+---
+
+## Temas
+::: {.incremental}
+::: columns
+::: {.column width="50%"}
+
+1.  Tipos de modelos
+    -   Descriptivo
+    -   Inferencial
+    -   Predictivo
+2.   Machine Learning
+    -   Supervised
+        -   Clasificación
+        -   Regresión
+    -   Unsupervised
+        -   Clustering
+3.   Equilibrio entre la varianza y el sesgo
+4.   Validación Cruzada
+
+:::
+::: {.column width="50%"}
+
+5.   Evaluación de los Modelos
+    -   Separación entrenamiento y prueba
+    -   Remuestreo
+        -   Leave One Out
+        -   K-Fold
+        -   Boostraping
+        
+:::
+:::
+:::
+
+## Tipos de modelos
+
+::: panel-tabset
+
+### Descriptivos
+
+-   Describir las características de una base de datos
+-   Visualizar los datos
+-   Resumir los datos
+-   Generar hipótesis
+
+### Inferencial
+
+-   Estimar la probabilidad de que ocurra un evento
+-   Producir una estimación de un parámetro poblacional
+-   Probar una hipótesis
+-   Idea predeterminada y se prueba
+-   Valor p, intervalo de confianza
+
+### Predictivo
+
+-   Anticipar el valor de una variable
+-   Aplicar una regla a un evento que no ha ocurrido
+-   Mayor interés en la predicción que en la inferencia
+-   Puede ser que no importe el mecanismo
+
+:::
+
+## Machine Learning
+
+Muchos modelos de machine learning son muy buenos para la predicción, por ejemplo: 
+
+- k-nearest neighbors
+- Árboles de decisión 
+- Random Forests
+- Support Vector Machines
+
+
+## Machine Learning
+
+::: panel-tabset
+
+### Machine Learning
+
+![](img/machine_learning.png)
+
+### Unsupervised
+
+No hay una variable de resultado  
+
+- Componentes principales
+
+![](img/unsupervised.png)
+
+### Supervised
+
+Hay una variable de resultado   
+
+- *Regresión*: variable de resultado continua   
+
+- *Clasificación*: variable de resultado categórica
+
+![](img/supervised.png)
+
+:::
+
+## Cuál es el proceso del análisis de datos
+
+::: {.incremental}
+-   ¿La creación del modelo es el primer paso?
+-   ¿Limpiar los datos?
+-   ¿Explorar los datos?
+-   ¿Cómo se van a evaluar los modelos?
+:::
+
+## Gráfico del proceso de análisis de datos
+
+![](img/data-science-model.svg)
+
+## Proceso de análisis de datos
+
+::: columns
+::: {.column width="30%"}
+
+-   Explorar los datos (EDA)
+-   "Ingeniería de variables"- crear nuevas variables
+-   Ajustar-sintonizar los modelos
+-   Evaluar los modelos
+:::
+
+:::{.column width="70%}
+![](img/modeling-process.svg)
+:::
+:::
+
+
+## Dos ideas importantes
+
+::: {.incremental}
+1. Utilizar la muestra para estimar el error de generalización.
+2. Balancear el sesgo y la varianza.
+:::
+
+# Modelar datos en R
+::: columns
+::: {.column width="70%"}
+-   Usar base R
+-   Usar tidyverse
+:::
+::: {.column width="20%"}
+![](img/tidyverse.png)
+:::
+:::
+
+## Tidyverse
+
+::: columns
+::: {.column width="70%"}
+`ggplot2` - para visualización de gráficos
+
+`dplyr` - para el procesamiento de datos 
+
+`tidyr` - para la transformación de datos en formato "tidy" (ordenado) 
+
+`readr` - para la lectura de datos en diferentes formatos (CSV, TSV, etc.) 
+
+`purrr` - para la programación funcional 
+
+`tibble` - para la creación de data frames en formato "tidy" 
+
+`stringr` - para la manipulación de cadenas de texto 
+
+`forcats `- para la manipulación de factores
+:::
+
+:::{.column width="30%"}
+![](img/packages.png)
+:::
+:::
+## Tidyverse
+
+-   Estilo
+    -   Pipe
+    -   nombre_de_los_objetos
+    -   uso de las comillas
+    -   retorna un objeto de la misma clase
+    -   programación funcional
+

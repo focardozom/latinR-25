@@ -1,0 +1,178 @@
+---
+title: "4. Árboles de decisión"
+author: ""
+institute: "Universidad de Miami"
+format: 
+  revealjs:
+    scrollable: true
+    slide-number: true
+    width: 1600
+    height: 900
+    logo: "um_logo.png"
+    footer: "Machine Learning"
+    echo: true
+    eval: false
+    chalkboard: true
+editor_options: 
+  chunk_output_type: console
+---
+
+# Agenda
+
+- ¿Qué es un árbol de decisión?
+- ¿Cómo se construye un árbol de decisión?
+- ¿Cómo se evalúa un árbol de decisión?
+- ¿Cómo se elige un árbol de decisión?
+
+## Árboles de decisión
+
+El objetivo es tomar una serie de decisiones, basadas en las respuestas a cada pregunta, para llegar a una conclusión o predicción final. Cada nodo del árbol representa una característica de los datos que se están analizando y cada rama representa una posible respuesta a esa característica.
+
+Los árboles de decisión son útiles porque proporcionan una forma fácil de visualizar y entender cómo se toman las decisiones en un modelo 
+
+
+![](img/tree.png)
+
+## Mi primer árbol
+
+```{r}
+library(tidymodels)
+df_linear <- arrow::read_parquet("data/df_linear.parquet")
+```
+
+```{r }
+tree_spec <-
+    decision_tree() |>
+    set_mode("regression") |>
+    set_engine("rpart")
+```
+
+```{r}
+tree_results <- tree_spec |>
+    fit(Y ~ ., data = df_linear)
+```
+
+```{r}
+library(rpart.plot)
+tree_fit <- tree_results$fit
+
+rpart.plot(tree_fit)
+```
+
+https://mlu-explain.github.io/decision-tree/ 
+
+
+```{r predecir-modelo-tree}
+predict(tree_results, df_linear %>% select(-Y))
+
+entrenamiento <- df_linear %>%
+    select(-Y)
+
+prediccion_tree <- predict(tree_results, entrenamiento)
+
+resultados_prueba_tree <- cbind(prediccion_tree, df_linear) |>
+    tibble()
+
+```
+
+```{r}
+custom_metrics <- metric_set(rmse, rsq, mae)
+
+custom_metrics(resultados_prueba_tree,
+    truth = Y,
+    estimate = .pred
+) |>
+    mutate(model = "tree")
+
+tree_metrics <- custom_metrics(resultados_prueba_tree,
+    truth = Y,
+    estimate = .pred
+) |>
+    mutate(model = "tree")
+
+```
+
+# Reto de código # 4
+
+1. Estime este modelo utilizando la base de datos `df_interaction`.
+2. Cuál es el rsquared de este modelo?
+3. Compare los valores entre ambos modelos. 
+4. ¿Los valores son diferentes? ¿Por qué?
+
+# CART con hiperparametros
+
+Los hiperparámetros son valores para los modelos que se pueden ajustar y que permiten controlar el proceso de entrenamiento de un modelo.
+
+
+```{r}
+tree_spec <-
+    decision_tree(min_n = 5, cost_complexity = 0.001) |>
+    set_mode("regression") |>
+    set_engine("rpart")
+```
+
+```{r}
+tree2_results <- tree_spec |>
+    fit(Y ~ ., data = df_linear)
+```
+
+```{r}
+
+tree2_predicciones <- predict(tree2_results, df_linear %>% select(-Y))
+
+resultados_prueba_tree2 <- cbind(tree2_predicciones, df_linear) |>
+    tibble()
+
+tree2_metrics <- custom_metrics(resultados_prueba_tree2,
+    truth = Y,
+    estimate = .pred
+) |>
+    mutate(model = "tree2")
+
+```
+
+# ¡Pero todo esto pasa en los datos de prueba!
+
+## ¿Por qué es malo?
+
+```{r}
+
+datos_prueba2_out <-
+    df_linear |>
+    select(Y)
+
+lm_model <-
+    linear_reg() %>% 
+    set_engine("lm") |>
+    set_mode("regression")
+
+lm_results <- lm_model |>
+    fit(Y ~ ., data = df_linear)
+
+lm_predicciones <- cbind(predict(lm_results, df_linear %>% select(-Y)), datos_prueba2_out) |> mutate(model = "lm")
+
+tree_predicciones <- cbind(predict(tree_results, df_linear %>% select(-Y)), datos_prueba2_out) |> mutate(model = "tree")
+
+tree2_predicciones <- cbind(predict(tree2_results, df_linear %>% select(-Y)), datos_prueba2_out) |> mutate(model = "tree2")
+
+all_models <-
+    rbind(lm_predicciones, tree_predicciones, tree2_predicciones)
+
+all_models
+```
+
+```{r}
+
+all_models2 <- all_models |>
+    group_split(model) %>%
+    setNames(unique(all_models$model)) %>%
+    map_dfr(., ~ custom_metrics(.x,
+        truth = Y,
+        estimate = .pred
+    ), .id = "names")
+
+all_models2 |>
+    pivot_wider(names_from = names, values_from = .estimate)
+```
+
+# ¿Cómo vamos a elegir el mejor modelo si solo evaluamos el modelo en los datos de prueba?
