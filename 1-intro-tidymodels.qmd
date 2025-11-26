@@ -1,195 +1,143 @@
 ---
 title: "1 - Introducción a Machine Learning in `tidymodels`"
-author: ""
-institute: "Universidad de Miami"
+author: 
+    - name: "Francisco Cardozo"
+      email: "focardozom@gmail.com"
+      affiliation: "Universidad de Miami"
+    - name: "Edgar Ruiz"
+      email: "edgararuiz@gmail.com"
 format: 
   html:
     toc: true
     toc-depth: 3
-    number-sections: false
+    number-sections: true
     code-fold: true
     echo: true
 editor_options: 
   chunk_output_type: console
 ---
 
-## Temas
-::: {.incremental}
-:::: columns
-::: {.column width="50%"}
+## Objetivos del capítulo
 
-1.  Tipos de modelos
-    -   Descriptivo
-    -   Inferencial
-    -   Predictivo
-2.   Machine Learning
-    -   Supervised
-        -   Clasificación
-        -   Regresión
-    -   Unsupervised
-        -   Clustering
-3.   Equilibrio entre la varianza y el sesgo
-4.   Validación Cruzada
+Este capítulo introduce el flujo de trabajo básico para construir modelos de machine learning con `tidymodels`. Al finalizar deberías poder:
 
-::::
-::: {.column width="50%"}
-
-5.   Evaluación de modelos
-    -   Separación entrenamiento y prueba
-    -   Remuestreo
-        -   Leave-One-Out (LOOCV)
-        -   K-Fold
-        -   Bootstrapping
-        
-::::
-:::
-:::
+- Reconocer los tipos de modelos más comunes y sus propósitos.
+- Distinguir entre aprendizaje supervisado y no supervisado.
+- Explicar las etapas del proceso de análisis de datos y cómo se evalúan los modelos.
+- Identificar los paquetes del ecosistema tidyverse que facilitan la preparación y el modelado.
 
 ## Tipos de modelos
 
-::: panel-tabset
+### Modelos descriptivos
 
-### Descriptivos
+Se centran en comprender y comunicar qué ocurre en los datos:
 
--   Describir las características de una base de datos
--   Visualizar los datos
--   Resumir los datos
--   Generar hipótesis
+- Describen la estructura general de la base.
+- Resumen y visualizan patrones relevantes.
+- Sirven como punto de partida para generar hipótesis.
 
-### Inferencial
+### Modelos inferenciales
 
--   Estimar la probabilidad de que ocurra un evento
--   Producir una estimación de un parámetro poblacional
--   Probar una hipótesis
--   Partir de una idea predeterminada y ponerla a prueba
--   Valor p e intervalos de confianza
+Buscan responder preguntas sobre parámetros poblacionales:
 
-### Predictivo
+- Estiman probabilidades y cuantifican la incertidumbre.
+- Contrastan hipótesis específicas mediante valores p o intervalos de confianza.
+- Requieren supuestos explícitos que permiten extrapolar conclusiones.
 
--   Anticipar el valor de una variable
--   Aplicar una regla a un evento que no ha ocurrido
--   Mayor interés en la predicción que en la inferencia
--   Puede ser que no importe el mecanismo
+### Modelos predictivos
 
-:::
+Priorizan la capacidad de anticipar resultados:
+
+- Asignan reglas a eventos futuros, aun si el mecanismo no es completamente conocido.
+- Evalúan el desempeño con datos no utilizados durante el entrenamiento.
+- Prefieren métricas enfocadas en el error de predicción o la generalización.
 
 ## Modelos comunes de machine learning
 
-Muchos modelos de machine learning son muy buenos para la predicción, por ejemplo: 
+Algunos algoritmos ampliamente usados en predicción supervisada incluyen:
 
-- `k`-nearest neighbors (k-NN)
-- Árboles de decisión 
-- Random Forests
-- Support Vector Machines
+- `k`-nearest neighbors (k-NN).
+- Árboles de decisión y variantes ensembladas como Random Forests.
+- Máquinas de vectores de soporte (Support Vector Machines).
+- Modelos lineales regularizados (`glmnet`) o bayesianos (`stan_glm`).
 
+Cada algoritmo ofrece un balance distinto entre interpretabilidad, capacidad de ajuste y requisitos computacionales.
 
 ## Tipos de aprendizaje en machine learning
 
-::: panel-tabset
+### Aprendizaje supervisado
 
-### Machine Learning
+Se dispone de una variable de resultado (`Y`) y el objetivo es mapear predictores (`X`) contra ella.
 
-![](img/machine_learning.png)
-
-### Unsupervised
-
-No hay una variable de resultado  
-
-- Componentes principales
-
-![](img/unsupervised.png)
-
-### Supervised
-
-Hay una variable de resultado   
-
-- *Regresión*: variable de resultado continua   
-
-- *Clasificación*: variable de resultado categórica
+- *Regresión*: `Y` continua.
+- *Clasificación*: `Y` categórica.
 
 ![](img/supervised.png)
 
-:::
+### Aprendizaje no supervisado
 
-## ¿Cuál es el proceso de análisis de datos?
+No existe un resultado etiquetado. El foco está en encontrar estructura latente.
 
-::: {.incremental}
--   ¿Es la creación del modelo el primer paso?
--   ¿Conviene limpiar los datos antes de modelar?
--   ¿Qué tan profundo se deben explorar los datos?
--   ¿Cómo se van a evaluar los modelos?
-:::
+- Reducción de dimensión (componentes principales).
+- Agrupamiento (clustering) y detección de anomalías.
 
-## Gráfico del proceso de análisis de datos
-
-![](img/data-science-model.svg)
+![](img/unsupervised.png)
 
 ## Proceso de análisis de datos
 
-:::: columns
-:::: {.column width="30%"}
+Un proyecto analítico rara vez comienza construyendo el modelo definitivo. Los pasos habituales incluyen:
 
--   Explorar los datos (EDA)
--   Ingeniería de variables: crear nuevas variables
--   Ajustar y sintonizar los modelos
--   Evaluar los modelos
-::::
+1. **Explorar los datos (EDA)** para entender la calidad y los patrones principales.
+2. **Ingeniería de variables** para crear representaciones que capturen la señal.
+3. **Ajustar y sintonizar modelos** con remuestreo o validación cruzada.
+4. **Evaluar el desempeño** con métricas alineadas al problema.
 
-:::: {.column width="70%"}
 ![](img/modeling-process.svg)
-::::
-::::
 
+Durante cada etapa conviene responder preguntas como:
+
+- ¿Qué tanto preprocesamiento necesita la base antes de modelar?
+- ¿Cuál es el plan de evaluación (hold-out, validación cruzada, bootstrapping)?
+- ¿Cómo se compartirá el conocimiento generado?
 
 ## Dos ideas importantes
 
-::: {.incremental}
-1. Utilizar la muestra para estimar el error de generalización.
-2. Balancear el sesgo y la varianza.
-:::
+1. **Error de generalización**: se estima usando muestras de validación o remuestreo para aproximar el comportamiento fuera de muestra.
+2. **Balance sesgo-varianza**: modelos muy flexibles pueden sobreajustar (bajo sesgo, alta varianza), mientras que modelos rígidos pueden subajustar (alto sesgo, baja varianza).
+
+![](img/data-science-model.svg)
 
 ## Modelar datos en R
-::: columns
-::: {.column width="70%"}
--   Usar base R
--   Usar tidyverse
-:::
-::: {.column width="20%"}
+
+Existen múltiples enfoques para crear modelos:
+
+- **Base R**: funciones como `lm()` o `glm()` permiten especificar fórmulas de manera directa.
+- **Paquetes especializados**: `glmnet`, `ranger`, `xgboost`, `stan`, entre otros.
+- **Ecosistema tidymodels**: provee una sintaxis coherente para especificar modelos, recetas de preprocesamiento y flujos de trabajo reproducibles.
+
 ![](img/tidyverse.png)
-:::
-:::
 
-## Tidyverse
+## Paquetes esenciales del tidyverse
 
-::: columns
-::: {.column width="70%"}
-`ggplot2` - para visualización de gráficos
+Cada paquete se enfoca en una parte del pipeline:
 
-`dplyr` - para el procesamiento de datos 
+- `ggplot2`: visualización declarativa.
+- `dplyr`: transformación y manipulación de datos.
+- `tidyr`: normalización y _reshaping_ en formato tidy.
+- `readr`: ingestión de datos en formatos planos.
+- `purrr`: programación funcional y operaciones iterativas.
+- `tibble`: data frames modernos que respetan el principio tidy.
+- `stringr`: procesamiento de cadenas.
+- `forcats`: manejo de factores y codificaciones categóricas.
 
-`tidyr` - para la transformación de datos en formato "tidy" (ordenado) 
-
-`readr` - para la lectura de datos en diferentes formatos (CSV, TSV, etc.) 
-
-`purrr` - para la programación funcional 
-
-`tibble` - para la creación de data frames en formato "tidy" 
-
-`stringr` - para la manipulación de cadenas de texto 
-
-`forcats `- para la manipulación de factores
-::::
-
-:::: {.column width="30%"}
 ![](img/packages.png)
-::::
-::::
+
 ## Estilo tidyverse
 
--   Estilo
-    -   Uso del pipe
-    -   nombres_de_los_objetos consistentes
-    -   uso coherente de las comillas
-    -   retorna un objeto de la misma clase
-    -   promueve la programación funcional
+Trabajar con tidyverse implica una convención clara:
 
+- Uso extensivo del operador `|>` para encadenar pasos.
+- Nombres de objetos consistentes y expresivos.
+- Preferencia por funciones puras que retornan objetos de la misma clase que reciben.
+- Uso explícito de comillas y factores, evitando transformaciones implícitas.
+- Promoción de la programación funcional para iterar sin bucles mutables.

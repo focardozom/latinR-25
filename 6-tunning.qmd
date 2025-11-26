@@ -1,26 +1,24 @@
 ---
-title: "5. Random Forest"
-author: ""
-institute: "Universidad de Miami"
+title: "6. Tunning"
+author: 
+    - name: "Francisco Cardozo"
+      email: "focardozom@gmail.com"
+      affiliation: "Universidad de Miami"
+    - name: "Edgar Ruiz"
+      email: "edgararuiz@gmail.com"
 format: 
-  revealjs:
-    scrollable: true
-    slide-number: true
-    width: 1600
-    height: 900
-    logo: "um_logo.png"
-    footer: "Machine Learning"
+  html:
+    toc: true
+    toc-depth: 3
+    code-fold: false
     echo: true
     eval: false
-    chalkboard: true
 editor_options: 
   chunk_output_type: console
 ---
 
 
-## Validación cruzada (según tidymodels)
-
-En tidymodels, la validación cruzada se arma con `rsample::vfold_cv()` y se usa dentro de `fit_resamples()` o `tune_grid()`. La idea es sencilla:
+## Validación cruzada
 
 1. Dividimos el conjunto de entrenamiento en `v` carpetas del mismo tamaño (`v = 5` o `10` son valores clásicos).
 2. Repetimos `v` veces: dejamos una carpeta como validación y entrenamos con las restantes.
@@ -62,7 +60,7 @@ tree_spec <-
     set_engine("rpart")
 ```
 
-Cost_complexity (tmedida de complejidad alfa o parámetro de poda alfa):
+Cost_complexity (medida de complejidad alfa o parámetro de regularización):
 
 Cost_complexity es un parámetro de regularización. Es una medida de la penalización que se aplica al árbol en función de su complejidad. Un valor más alto de cost_complexity implica una penalización más fuerte en la complejidad del árbol, lo que lleva a un árbol más pequeño y menos profundo. La idea es encontrar un valor óptimo de cost_complexity que equilibre la precisión y la complejidad del árbol, reduciendo tanto el sesgo como la varianza.
 
@@ -73,7 +71,6 @@ Tree_depth se refiere a la longitud máxima del camino más largo desde la raíz
 Min_n (mínimo número de muestras para dividir un nodo):
 
 Min_n es un parámetro que controla el número mínimo de datos requeridas para dividir un nodo en un árbol de decisión. Un valor más alto de min_n implica que el árbol será menos profundo, ya que se requerirán más muestras para realizar una división en cada nodo. Un valor más bajo de min_n permite que el árbol se divida más fácilmente y, por lo tanto, puede resultar en un árbol más complejo y profundo.
-
 
 ```{r}
 tree_grid <- grid_regular(
@@ -103,24 +100,26 @@ plan(sequential)
 ```
 
 ```{r}
-show_best(tree_rs, metric = "rmse")
+show_best(tree_rs, metric = "rsq")
 
-autoplot(tree_rs, metric = "rmse")
+autoplot(tree_rs, metric = "rsq")
 ```
 
 ```{r}
-simpler_tree <- select_best(tree_rs, metric = "rmse")
+simpler_tree <- select_best(tree_rs, metric = "rsq")
 
 final_tree <- finalize_model(tree_spec, simpler_tree)
 ```
 
 ```{r}
-final_fit <- fit(final_tree, Y ~ ., df_linear)
+final_fit <- fit(final_tree, Y ~ ., data = datos_entrenamiento)
 ```
+
+## ¿Es momento de usar los datos de prueba?
 
 ```{r}
 final_cart <- last_fit(final_tree, Y ~ ., ,
-    metrics = metric_set(rmse, rsq, mae),
+    metrics = metric_set(rsq),
     split = datos_divididos
 )
 ```
@@ -138,54 +137,52 @@ cart_tree_fit <- cart_trained$fit
 treemisc::tree_diagram(cart_tree_fit, roundint = FALSE)
 ```
 
-# Reto de código # 5
-1. Estime este modelo utilizando la base de datos `df_interaction`.
-2. Cuál es el rsquared de este modelo?
-3. Cuál fue el desempeño de este modelo en los datos de prueba?
+# Reto de código # 4
+1. Encuentre la mejor configuración para el árbol utilizando la base de datos `df_interaction`.
+2. ¿Cuál es el rsquared de ese árbol de decisión en los datos de prueba?
 
 ## Sesgo y varianza 
 
 Estos dos conceptos son cruciales para entender el equilibrio entre la complejidad del modelo y su capacidad para generalizar a nuevos datos.
 
-Sesgo (Bias):
+**Sesgo (Bias):**
 a. Definición: El sesgo es la diferencia entre la predicción promedio de nuestro modelo y el valor verdadero que intentamos predecir.El sesgo, en términos estadísticos, se refiere a la diferencia sistemática entre la esperanza (o promedio) de las estimaciones que produce un estimador y el valor real del parámetro que se desea estimar. Un modelo con alta varianza es muy sensible a pequeñas variaciones en los datos de entrenamiento, lo que puede resultar en un sobreajuste. Es decir, el modelo se ajusta muy bien a los datos de entrenamiento, pero tiene un rendimiento deficiente en datos no vistos o de prueba.
 
 b. Ejemplo: Un modelo de regresión lineal simple podría tener un alto sesgo si los datos reales tienen una relación no lineal.
 c. Implicaciones: Un modelo con alto sesgo es demasiado simple y no captura la estructura subyacente de los datos. Esto conduce a un bajo rendimiento en el conjunto de entrenamiento y prueba.
 
-Varianza (Variance):
+**Varianza (Variance):**
 a. Definición: La varianza es la cantidad de variabilidad en las predicciones del modelo para un punto de datos dado.
 b. Ejemplo: Un modelo de árbol de decisión muy profundo podría tener alta varianza, ya que es muy sensible a pequeñas variaciones en los datos de entrenamiento.
 c. Implicaciones: Un modelo con alta varianza tiende a sobreajustarse a los datos de entrenamiento, lo que resulta en un buen rendimiento en el conjunto de entrenamiento pero un bajo rendimiento en el conjunto de prueba.
 
-El objetivo en Machine Learning es equilibrar el sesgo y la varianza para minimizar el error de predicción general en el modelo
+> El objetivo en Machine Learning es equilibrar el sesgo y la varianza para minimizar el error de predicción general en el modelo
+
 a. Objetivo: Encontrar un equilibrio entre sesgo y varianza que minimice el error total de predicción.
 b. Estrategias: Seleccionar un modelo con la complejidad adecuada, usar técnicas de regularización, y validar el modelo con conjuntos de datos de entrenamiento y prueba separados.
 
-
 ### Formas de disminur el sesgo
 
-Aumentar la complejidad del modelo: Un modelo más complejo puede capturar mejor la estructura subyacente de los datos. Por ejemplo, en lugar de utilizar una regresión lineal simple, podrías probar una regresión polinomial o un modelo de árbol de decisión.
+**Aumentar la complejidad del modelo:** Un modelo más complejo puede capturar mejor la estructura subyacente de los datos. Por ejemplo, en lugar de utilizar una regresión lineal simple, podrías probar una regresión polinomial o un modelo de árbol de decisión.
 
-Añadir más variables: A veces, el sesgo puede ser el resultado de no tener en cuenta variables importantes que influyen en la variable objetivo. Añadir más variables relevantes puede ayudar a reducir el sesgo del modelo.
+**Añadir más variables:** A veces, el sesgo puede ser el resultado de no tener en cuenta variables importantes que influyen en la variable objetivo. Añadir más variables relevantes puede ayudar a reducir el sesgo del modelo.
 
-Utilizar técnicas de "ingeniería de predictores": Transformar o combinar las variables existentes para crear nuevas características puede ayudar a capturar mejor la relación entre las variables de entrada y salida. Por ejemplo, si estás trabajando en un problema de predicción de precios de viviendas, podrías crear una nueva característica que represente la relación entre el tamaño de la casa y el número de habitaciones.
+**Utilizar técnicas de "ingeniería de predictores":** Transformar o combinar las variables existentes para crear nuevas características puede ayudar a capturar mejor la relación entre las variables de entrada y salida. Por ejemplo, si estás trabajando en un problema de predicción de precios de viviendas, podrías crear una nueva característica que represente la relación entre el tamaño de la casa y el número de habitaciones.
 
-Aumentar el tamaño del conjunto de datos: Si tu conjunto de datos es pequeño o no es representativo de la población general, es posible que el modelo tenga un sesgo alto. Aumentar el tamaño del conjunto de datos y asegurarte de que es representativo puede ayudar a reducir el sesgo.
+**Aumentar el tamaño del conjunto de datos:** Si tu conjunto de datos es pequeño o no es representativo de la población general, es posible que el modelo tenga un sesgo alto. Aumentar el tamaño del conjunto de datos y asegurarte de que es representativo puede ayudar a reducir el sesgo.
 
-Utilizar ensembles de modelos: Combinar varios modelos en un ensemble puede ayudar a reducir el sesgo, ya que cada modelo puede capturar diferentes aspectos de la relación entre las variables de entrada y salida. Por ejemplo, puedes utilizar métodos de ensemble como Bagging, Boosting o Stacking.
+**Utilizar ensembles de modelos:** Combinar varios modelos en un ensemble puede ayudar a reducir el sesgo, ya que cada modelo puede capturar diferentes aspectos de la relación entre las variables de entrada y salida. Por ejemplo, puedes utilizar métodos de ensemble como Bagging, Boosting o Stacking.
 
 ## Técnicas para reducir la varianza
 
-Reducir la complejidad del modelo: Un modelo más simple tiende a tener una menor varianza y es menos propenso al sobreajuste. Por ejemplo, podrías limitar la profundidad de un árbol de decisión.
+**Reducir la complejidad del modelo:** Un modelo más simple tiende a tener una menor varianza y es menos propenso al sobreajuste. Por ejemplo, podrías limitar la profundidad de un árbol de decisión.
 
-Utilizar regularización: La regularización es una técnica que añade una penalización a los coeficientes del modelo para evitar que se ajusten demasiado a los datos de entrenamiento.Por ejemplo, regularización L1 (Lasso) y L2 (Ridge).
+**Utilizar regularización:** La regularización es una técnica que añade una penalización a los coeficientes del modelo para evitar que se ajusten demasiado a los datos de entrenamiento.Por ejemplo, regularización L1 (Lasso) y L2 (Ridge).
 
-Aumentar el tamaño del conjunto de datos: Si dispones de más datos, el modelo será menos sensible a pequeñas variaciones en los datos de entrenamiento y tendrá una menor varianza.
+**Aumentar el tamaño del conjunto de datos:** Si dispones de más datos, el modelo será menos sensible a pequeñas variaciones en los datos de entrenamiento y tendrá una menor varianza.
 
-Eliminar características ruidosas: Si tu modelo incluye características que no están relacionadas con la variable objetivo o que contienen mucho ruido, estas pueden aumentar la varianza del modelo. Realizar un análisis de importancia de características y eliminar las características poco importantes puede ayudar a reducir la varianza.
+**Eliminar características ruidosas:** Si tu modelo incluye características que no están relacionadas con la variable objetivo o que contienen mucho ruido, estas pueden aumentar la varianza del modelo. Realizar un análisis de importancia de características y eliminar las características poco importantes puede ayudar a reducir la varianza.
 
-Validación cruzada (cross-validation): Utilizar la validación cruzada, como k-fold cross-validation, te permite evaluar el rendimiento del modelo en diferentes subconjuntos del conjunto de datos de entrenamiento. Esto puede ayudarte a identificar si el modelo está sobreajustando los datos y ajustar la complejidad del modelo en consecuencia.
+**Validación cruzada (cross-validation):** Utilizar la validación cruzada, como k-fold cross-validation, te permite evaluar el rendimiento del modelo en diferentes subconjuntos del conjunto de datos de entrenamiento. Esto puede ayudarte a identificar si el modelo está sobreajustando los datos y ajustar la complejidad del modelo en consecuencia.
 
-Utilizar diferentes modelos: Combinar varios modelos en un ensemble puede ayudar a reducir la varianza, ya que la variabilidad de cada modelo individual se promedia. Por ejemplo, puedes utilizar métodos de ensemble como Bagging (Bootstrap Aggregating) o Random Forest, que promedian las predicciones de múltiples árboles de decisión entrenados en subconjuntos aleatorios de los datos.
-
+**Utilizar diferentes modelos:** Combinar varios modelos en un ensemble puede ayudar a reducir la varianza, ya que la variabilidad de cada modelo individual se promedia. Por ejemplo, puedes utilizar métodos de ensemble como Bagging (Bootstrap Aggregating) o Random Forest, que promedian las predicciones de múltiples árboles de decisión entrenados en subconjuntos aleatorios de los datos.

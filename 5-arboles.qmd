@@ -1,28 +1,21 @@
 ---
 title: "4. Árboles de decisión"
-author: ""
-institute: "Universidad de Miami"
+author: 
+    - name: "Francisco Cardozo"
+      email: "focardozom@gmail.com"
+      affiliation: "Universidad de Miami"
+    - name: "Edgar Ruiz"
+      email: "edgararuiz@gmail.com"
 format: 
-  revealjs:
-    scrollable: true
-    slide-number: true
-    width: 1600
-    height: 900
-    logo: "um_logo.png"
-    footer: "Machine Learning"
+  html:
+    toc: true
+    toc-depth: 3
+    code-fold: false
     echo: true
     eval: false
-    chalkboard: true
 editor_options: 
   chunk_output_type: console
 ---
-
-# Agenda
-
-- ¿Qué es un árbol de decisión?
-- ¿Cómo se construye un árbol de decisión?
-- ¿Cómo se evalúa un árbol de decisión?
-- ¿Cómo se elige un árbol de decisión?
 
 ## Árboles de decisión
 
@@ -38,6 +31,13 @@ Los árboles de decisión son útiles porque proporcionan una forma fácil de vi
 ```{r}
 library(tidymodels)
 df_linear <- arrow::read_parquet("data/df_linear.parquet")
+
+set.seed(01122025)
+
+datos_divididos <- initial_split(df_linear, prop = 0.8, strata = "Y")
+
+datos_entrenamiento <- training(datos_divididos)
+datos_prueba <- testing(datos_divididos)
 ```
 
 ```{r }
@@ -49,7 +49,7 @@ tree_spec <-
 
 ```{r}
 tree_results <- tree_spec |>
-    fit(Y ~ ., data = df_linear)
+    fit(Y ~ ., data = datos_entrenamiento)
 ```
 
 ```{r}
@@ -63,14 +63,14 @@ https://mlu-explain.github.io/decision-tree/
 
 
 ```{r predecir-modelo-tree}
-predict(tree_results, df_linear %>% select(-Y))
+predict(tree_results, datos_entrenamiento %>% select(-Y))
 
 entrenamiento <- df_linear %>%
     select(-Y)
 
-prediccion_tree <- predict(tree_results, entrenamiento)
+prediccion_tree <- predict(tree_results, datos_entrenamiento)
 
-resultados_prueba_tree <- cbind(prediccion_tree, df_linear) |>
+resultados_prueba_tree <- cbind(prediccion_tree, datos_entrenamiento) |>
     tibble()
 
 ```
@@ -94,15 +94,14 @@ tree_metrics <- custom_metrics(resultados_prueba_tree,
 
 # Reto de código # 4
 
-1. Estime este modelo utilizando la base de datos `df_interaction`.
-2. Cuál es el rsquared de este modelo?
-3. Compare los valores entre ambos modelos. 
+1. Estime este un árbol de decisión utilizando la base de datos `df_interaction`.
+2. ¿Cuál es el rsquared de este árbol de decisión?
+3. Compare los valores entre el árbol de decisión y el modelo de regresión lineal. 
 4. ¿Los valores son diferentes? ¿Por qué?
 
 # CART con hiperparametros
 
 Los hiperparámetros son valores para los modelos que se pueden ajustar y que permiten controlar el proceso de entrenamiento de un modelo.
-
 
 ```{r}
 tree_spec <-
@@ -113,14 +112,14 @@ tree_spec <-
 
 ```{r}
 tree2_results <- tree_spec |>
-    fit(Y ~ ., data = df_linear)
+    fit(Y ~ ., data = datos_entrenamiento)
 ```
 
 ```{r}
 
-tree2_predicciones <- predict(tree2_results, df_linear %>% select(-Y))
+tree2_predicciones <- predict(tree2_results, datos_entrenamiento %>% select(-Y))
 
-resultados_prueba_tree2 <- cbind(tree2_predicciones, df_linear) |>
+resultados_prueba_tree2 <- cbind(tree2_predicciones, datos_entrenamiento) |>
     tibble()
 
 tree2_metrics <- custom_metrics(resultados_prueba_tree2,
@@ -133,27 +132,27 @@ tree2_metrics <- custom_metrics(resultados_prueba_tree2,
 
 # ¡Pero todo esto pasa en los datos de prueba!
 
-## ¿Por qué es malo?
+## ¿Por qué es malo? ¿Qué es lo que está pasando?
 
 ```{r}
 
 datos_prueba2_out <-
-    df_linear |>
+    datos_entrenamiento |>
     select(Y)
 
 lm_model <-
-    linear_reg() %>% 
+    linear_reg() %>%
     set_engine("lm") |>
     set_mode("regression")
 
 lm_results <- lm_model |>
-    fit(Y ~ ., data = df_linear)
+    fit(Y ~ ., data = datos_entrenamiento)
 
-lm_predicciones <- cbind(predict(lm_results, df_linear %>% select(-Y)), datos_prueba2_out) |> mutate(model = "lm")
+lm_predicciones <- cbind(predict(lm_results, datos_entrenamiento %>% select(-Y)), datos_prueba2_out) |> mutate(model = "lm")
 
-tree_predicciones <- cbind(predict(tree_results, df_linear %>% select(-Y)), datos_prueba2_out) |> mutate(model = "tree")
+tree_predicciones <- cbind(predict(tree_results, datos_entrenamiento %>% select(-Y)), datos_prueba2_out) |> mutate(model = "tree")
 
-tree2_predicciones <- cbind(predict(tree2_results, df_linear %>% select(-Y)), datos_prueba2_out) |> mutate(model = "tree2")
+tree2_predicciones <- cbind(predict(tree2_results, datos_entrenamiento %>% select(-Y)), datos_prueba2_out) |> mutate(model = "tree2")
 
 all_models <-
     rbind(lm_predicciones, tree_predicciones, tree2_predicciones)
@@ -164,15 +163,15 @@ all_models
 ```{r}
 
 all_models2 <- all_models |>
-    group_split(model) %>%
-    setNames(unique(all_models$model)) %>%
-    map_dfr(., ~ custom_metrics(.x,
+    group_nest(model) %>%
+    mutate(metrics = map(data, ~ custom_metrics(.x,
         truth = Y,
         estimate = .pred
-    ), .id = "names")
+    ))) %>%
+    unnest(metrics)
 
 all_models2 |>
-    pivot_wider(names_from = names, values_from = .estimate)
+    pivot_wider(names_from = model, values_from = .estimate, id_cols = .metric)
 ```
 
 # ¿Cómo vamos a elegir el mejor modelo si solo evaluamos el modelo en los datos de prueba?
